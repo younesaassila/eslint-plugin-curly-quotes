@@ -158,19 +158,6 @@ const rule: Rule.RuleModule = {
       ...defaultOptions,
       ...(context.options[0] ?? {}),
     };
-    // TODO: Remove this in the next major version.
-    if (
-      options["ignored-jsx-elements"] !== undefined &&
-      options["ignored-jsx-elements"].length > 0
-    ) {
-      options["ignored-elements"] = options["ignored-jsx-elements"];
-    }
-    if (
-      options["ignored-jsx-attributes"] !== undefined &&
-      options["ignored-jsx-attributes"].length > 0
-    ) {
-      options["ignored-attributes"] = options["ignored-jsx-attributes"];
-    }
 
     const elementsToIgnore = parseIgnoreOption(options["ignored-elements"]);
     const attributesToIgnore = parseIgnoreOption(options["ignored-attributes"]);
