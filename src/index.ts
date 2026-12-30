@@ -1,5 +1,5 @@
-import { name, version } from "../package.json"
-import noStraightQuotes from "./rules/no-straight-quotes"
+import { name, version } from "../package.json";
+import noStraightQuotes from "./rules/no-straight-quotes";
 
 export default {
   meta: {
@@ -9,4 +9,4 @@ export default {
   rules: {
     "no-straight-quotes": noStraightQuotes,
   },
-}
+};

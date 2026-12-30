@@ -23,13 +23,13 @@ Enforce the use of curly quotes and apostrophes.
 > Use tagged template literals:
 >
 > ```js
-> String.raw`{"foo": "bar"}`
+> String.raw`{"foo": "bar"}`;
 > ```
 >
 > Or disable the rule for the line:
 >
 > ```js
-> const data = '{"foo": "bar"}' // eslint-disable-line curly-quotes/no-straight-quotes
+> const data = '{"foo": "bar"}'; // eslint-disable-line curly-quotes/no-straight-quotes
 > ```
 
 ## Installation
@@ -51,7 +51,7 @@ npm i --save-dev eslint-plugin-curly-quotes
 Add `eslint-plugin-curly-quotes` to the `plugins` section of your `eslint.config.mjs` configuration file:
 
 ```js
-import curlyQuotes from "eslint-plugin-curly-quotes"
+import curlyQuotes from "eslint-plugin-curly-quotes";
 
 export default [
   {
@@ -59,13 +59,13 @@ export default [
       "curly-quotes": curlyQuotes,
     },
   },
-]
+];
 ```
 
 Then add the `no-straight-quotes` rule to the `rules` section:
 
 ```js
-import curlyQuotes from "eslint-plugin-curly-quotes"
+import curlyQuotes from "eslint-plugin-curly-quotes";
 
 export default [
   {
@@ -76,13 +76,13 @@ export default [
       "curly-quotes/no-straight-quotes": "warn",
     },
   },
-]
+];
 ```
 
 You may customize the characters used to replace straight quotes:
 
 ```js
-import curlyQuotes from "eslint-plugin-curly-quotes"
+import curlyQuotes from "eslint-plugin-curly-quotes";
 
 export default [
   {
@@ -101,13 +101,13 @@ export default [
       ],
     },
   },
-]
+];
 ```
 
 You may also ignore straight quotes in specific JSX/Vue elements, JSX/Vue attributes, function calls, and object properties:
 
 ```js
-import curlyQuotes from "eslint-plugin-curly-quotes"
+import curlyQuotes from "eslint-plugin-curly-quotes";
 
 export default [
   {
@@ -150,7 +150,7 @@ export default [
       ],
     },
   },
-]
+];
 ```
 
 ## Acknowledgements

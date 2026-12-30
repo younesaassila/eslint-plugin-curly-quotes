@@ -1,5 +1,5 @@
-import type { ParsedIgnoreOption, RawIgnoreOption } from "../types"
-import regexpEscape from "regexp.escape"
+import type { ParsedIgnoreOption, RawIgnoreOption } from "../types";
+import regexpEscape from "regexp.escape";
 
 /**
  * Parses the given ignore option into an array of regex patterns and cascade flags.
@@ -7,20 +7,20 @@ import regexpEscape from "regexp.escape"
  * @returns
  */
 export function parseIgnoreOption(items: RawIgnoreOption): ParsedIgnoreOption {
-  return items.map(item => {
+  return items.map((item) => {
     const pattern = `^${(typeof item === "string" ? item : item.text)
       .split(/\*+/)
       .map(regexpEscape)
-      .join(".*")}$`
+      .join(".*")}$`;
     if (typeof item === "string") {
-      return { regex: new RegExp(pattern), cascades: true }
+      return { regex: new RegExp(pattern), cascades: true };
     } else {
       return {
         regex: new RegExp(pattern, item.caseInsensitive ? "i" : ""),
         cascades: item.cascades ?? true,
-      }
+      };
     }
-  })
+  });
 }
 
 /**
@@ -31,12 +31,12 @@ export function parseIgnoreOption(items: RawIgnoreOption): ParsedIgnoreOption {
  */
 export function ignoreOptionIncludes(
   ignoreOption: ParsedIgnoreOption,
-  value: string | string[]
+  value: string | string[],
 ): boolean {
-  const stack = typeof value === "string" ? [value] : value
-  return ignoreOption.some(parsedItem => {
+  const stack = typeof value === "string" ? [value] : value;
+  return ignoreOption.some((parsedItem) => {
     return parsedItem.cascades
-      ? stack.some(stackItem => parsedItem.regex.test(stackItem))
-      : parsedItem.regex.test(stack[stack.length - 1])
-  })
+      ? stack.some((stackItem) => parsedItem.regex.test(stackItem))
+      : parsedItem.regex.test(stack[stack.length - 1]);
+  });
 }

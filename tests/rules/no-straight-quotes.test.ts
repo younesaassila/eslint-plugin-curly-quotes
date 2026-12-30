@@ -1,7 +1,7 @@
-import { RuleTester } from "eslint"
-import pluginVue from "eslint-plugin-vue"
-import { RuleOptions } from "../../src/types"
-import rule from "../../src/rules/no-straight-quotes"
+import { RuleTester } from "eslint";
+import pluginVue from "eslint-plugin-vue";
+import type { RuleOptions } from "../../src/types";
+import rule from "../../src/rules/no-straight-quotes";
 
 const scriptRuleTester = new RuleTester({
   languageOptions: {
@@ -10,7 +10,7 @@ const scriptRuleTester = new RuleTester({
       sourceType: "module",
     },
   },
-})
+});
 const jsxRuleTester = new RuleTester({
   languageOptions: {
     parserOptions: {
@@ -21,10 +21,10 @@ const jsxRuleTester = new RuleTester({
       },
     },
   },
-})
+});
 const vueRuleTester = new RuleTester(
-  Object.assign({}, ...pluginVue.configs["flat/base"])
-)
+  Object.assign({}, ...pluginVue.configs["flat/base"]),
+);
 
 const options: [RuleOptions] = [
   {
@@ -48,7 +48,7 @@ const options: [RuleOptions] = [
     ],
     "ignored-object-properties": ["Content-Disposition"],
   },
-]
+];
 
 scriptRuleTester.run("curly-quotes", rule, {
   valid: [
@@ -103,7 +103,7 @@ scriptRuleTester.run("curly-quotes", rule, {
     {
       code: `caseinsensitivenocascading(" ' ")`,
     },
-  ].map(caseItem => ({ ...caseItem, options })),
+  ].map((caseItem) => ({ ...caseItem, options })),
   invalid: [
     /**
      * Apostrophes
@@ -219,8 +219,8 @@ scriptRuleTester.run("curly-quotes", rule, {
       output: `caseinsensitivenocascading(anything(" ‘ "))`,
       errors: [{ messageId: "preferCurlyQuotes" }],
     },
-  ].map(caseItem => ({ ...caseItem, options })),
-})
+  ].map((caseItem) => ({ ...caseItem, options })),
+});
 
 jsxRuleTester.run("curly-quotes", rule, {
   valid: [
@@ -236,7 +236,7 @@ jsxRuleTester.run("curly-quotes", rule, {
     {
       code: "<div className={clsx(\"after:contents-['']\", \"before:contents-['']\")} />",
     },
-  ].map(caseItem => ({ ...caseItem, options })),
+  ].map((caseItem) => ({ ...caseItem, options })),
   invalid: [
     {
       code: '<Component>I\'m a "web developer"</Component>',
@@ -253,8 +253,8 @@ jsxRuleTester.run("curly-quotes", rule, {
       output: '<Component name="I’m a ‘web developer’"></Component>',
       errors: [{ messageId: "preferCurlyQuotes" }],
     },
-  ].map(caseItem => ({ ...caseItem, options })),
-})
+  ].map((caseItem) => ({ ...caseItem, options })),
+});
 
 vueRuleTester.run("curly-quotes", rule, {
   // Note: `eslint-plugin-vue` doesn't support fixing style tags (https://github.com/vuejs/eslint-plugin-vue/issues/1997).
@@ -274,7 +274,7 @@ vueRuleTester.run("curly-quotes", rule, {
     {
       code: `<template><div :data-text="'Hello World'"></div></template>`,
     },
-  ].map(caseItem => ({ ...caseItem, options, filename: "test.vue" })),
+  ].map((caseItem) => ({ ...caseItem, options, filename: "test.vue" })),
   invalid: [
     {
       code: "<template>I don't know how to properly write ' quotes ' , sorry!</template>",
@@ -314,5 +314,5 @@ vueRuleTester.run("curly-quotes", rule, {
       output: `<template><div>Hello <img />‘ World</div></template>`,
       errors: [{ messageId: "preferCurlyQuotes" }],
     },
-  ].map(caseItem => ({ ...caseItem, options, filename: "test.vue" })),
-})
+  ].map((caseItem) => ({ ...caseItem, options, filename: "test.vue" })),
+});

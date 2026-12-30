@@ -1,10 +1,5 @@
-import type { AST } from "vue-eslint-parser"
-import type {
-  Node as BaseNode,
-  JSXText,
-  JSXAttribute,
-  JSXOpeningElement,
-} from "@babel/types" // Only used for JSX types.
+import type { AST } from "vue-eslint-parser";
+import type { JSXText, JSXAttribute, JSXOpeningElement } from "estree-jsx";
 import type {
   Node,
   Literal,
@@ -12,12 +7,12 @@ import type {
   CallExpression,
   NewExpression,
   Property,
-} from "estree"
-import type { Rule } from "eslint"
-import type { RuleOptions } from "../types"
-import { ignoreOptionIncludes, parseIgnoreOption } from "../lib/ignoreOptions"
-import getIgnoredIndexRanges from "../lib/getIgnoredIndexRanges"
-import replaceQuotes from "../lib/replaceQuotes"
+} from "estree";
+import type { Rule } from "eslint";
+import type { RuleOptions } from "../types";
+import { ignoreOptionIncludes, parseIgnoreOption } from "../lib/ignoreOptions";
+import getIgnoredIndexRanges from "../lib/getIgnoredIndexRanges";
+import replaceQuotes from "../lib/replaceQuotes";
 
 const defaultOptions: RuleOptions = {
   "single-opening": "‘",
@@ -33,7 +28,7 @@ const defaultOptions: RuleOptions = {
     "RegExp",
   ],
   "ignored-object-properties": [],
-}
+};
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -158,50 +153,47 @@ const rule: Rule.RuleModule = {
       },
     ],
   },
-  create: context => {
+  create: (context) => {
     const options: RuleOptions = {
       ...defaultOptions,
       ...(context.options[0] ?? {}),
-    }
+    };
     // TODO: Remove this in the next major version.
     if (
       options["ignored-jsx-elements"] !== undefined &&
       options["ignored-jsx-elements"].length > 0
     ) {
-      options["ignored-elements"] = options["ignored-jsx-elements"]
+      options["ignored-elements"] = options["ignored-jsx-elements"];
     }
     if (
       options["ignored-jsx-attributes"] !== undefined &&
       options["ignored-jsx-attributes"].length > 0
     ) {
-      options["ignored-attributes"] = options["ignored-jsx-attributes"]
+      options["ignored-attributes"] = options["ignored-jsx-attributes"];
     }
 
-    const elementsToIgnore = parseIgnoreOption(options["ignored-elements"])
-    const attributesToIgnore = parseIgnoreOption(options["ignored-attributes"])
+    const elementsToIgnore = parseIgnoreOption(options["ignored-elements"]);
+    const attributesToIgnore = parseIgnoreOption(options["ignored-attributes"]);
     const functionCallsToIgnore = parseIgnoreOption(
-      options["ignored-function-calls"]
-    )
+      options["ignored-function-calls"],
+    );
     const objectPropertiesToIgnore = parseIgnoreOption(
-      options["ignored-object-properties"]
-    )
+      options["ignored-object-properties"],
+    );
 
-    let elementStack: string[] = []
-    let attributeStack: string[] = []
-    let callStack: string[] = []
-    let objectPropertyStack: string[] = []
+    let elementStack: string[] = [];
+    let attributeStack: string[] = [];
+    let callStack: string[] = [];
+    let objectPropertyStack: string[] = [];
 
-    function handleNode(
-      node: AST.Node | BaseNode | Node,
-      textTrimValue: number
-    ) {
+    function handleNode(node: AST.Node | Node, textTrimValue: number) {
       // Skip text replacement if the node is inside a JSX/Vue element that should be ignored.
       if (
         elementsToIgnore.length > 0 &&
         elementStack.length > 0 &&
         ignoreOptionIncludes(elementsToIgnore, elementStack)
       ) {
-        return
+        return;
       }
 
       // Skip text replacement if the node is inside a JSX/Vue attribute that should be ignored.
@@ -210,7 +202,7 @@ const rule: Rule.RuleModule = {
         attributeStack.length > 0 &&
         ignoreOptionIncludes(attributesToIgnore, attributeStack)
       ) {
-        return
+        return;
       }
 
       // Skip text replacement if the node is inside a function call that should be ignored.
@@ -219,7 +211,7 @@ const rule: Rule.RuleModule = {
         callStack.length > 0 &&
         ignoreOptionIncludes(functionCallsToIgnore, callStack)
       ) {
-        return
+        return;
       }
 
       // Skip text replacement if the node is inside an object property that should be ignored.
@@ -228,37 +220,37 @@ const rule: Rule.RuleModule = {
         objectPropertyStack.length > 0 &&
         ignoreOptionIncludes(objectPropertiesToIgnore, objectPropertyStack)
       ) {
-        return
+        return;
       }
 
-      const text = context.sourceCode.getText(node as Node)
-      const ignoredIndexRanges = getIgnoredIndexRanges(node as Node) // e.g. expressions in template literals (`${expression}`)
+      const text = context.sourceCode.getText(node as Node);
+      const ignoredIndexRanges = getIgnoredIndexRanges(node as Node); // e.g. expressions in template literals (`${expression}`)
 
       // Check if text includes straight quotes.
       const textWithoutIgnoredIndexRanges = text
         .split("")
         .filter((_char, index) => {
-          if (ignoredIndexRanges === null) return true
+          if (ignoredIndexRanges === null) return true;
           return ignoredIndexRanges.every(
-            range => index < range[0] || range[1] <= index
-          )
+            (range) => index < range[0] || range[1] <= index,
+          );
         })
-        .join("")
+        .join("");
       const textWithoutDelimiters = textWithoutIgnoredIndexRanges.substring(
         textTrimValue,
-        text.length - textTrimValue
-      )
+        text.length - textTrimValue,
+      );
       const includesStraightQuotes =
         textWithoutDelimiters.includes("'") ||
-        textWithoutDelimiters.includes('"')
-      if (!includesStraightQuotes) return
+        textWithoutDelimiters.includes('"');
+      if (!includesStraightQuotes) return;
 
       if (ignoredIndexRanges === null) {
         return context.report({
           node: node as Node,
           messageId: "preferCurlyQuotes",
           // No fix provided to avoid replacing quotes in expressions.
-        })
+        });
       }
 
       return context.report({
@@ -271,19 +263,19 @@ const rule: Rule.RuleModule = {
             "'",
             options["single-opening"],
             options["single-closing"],
-            ignoredIndexRanges
-          )
+            ignoredIndexRanges,
+          );
           fixedText = replaceQuotes(
             fixedText,
             textTrimValue,
             '"',
             options["double-opening"],
             options["double-closing"],
-            ignoredIndexRanges
-          )
-          return fixer.replaceText(node as Node, fixedText)
+            ignoredIndexRanges,
+          );
+          return fixer.replaceText(node as Node, fixedText);
         },
-      })
+      });
     }
 
     //#region Visitors
@@ -293,46 +285,46 @@ const rule: Rule.RuleModule = {
       VText: (node: AST.VText) => handleNode(node, 0),
       VAttribute: (node: AST.VAttribute | AST.VDirective) => {
         if (node.key.type === "VIdentifier") {
-          attributeStack.push(node.key.name)
+          attributeStack.push(node.key.name);
         } else if (
           node.key.type === "VDirectiveKey" && // e.g. v-bind:href
           node.key.argument?.type === "VIdentifier"
         ) {
-          attributeStack.push(node.key.argument.name)
+          attributeStack.push(node.key.argument.name);
         }
       },
       "VAttribute:exit": (node: AST.VAttribute | AST.VDirective) => {
         if (node.key.type === "VIdentifier") {
-          attributeStack.pop()
+          attributeStack.pop();
         } else if (
           node.key.type === "VDirectiveKey" &&
           node.key.argument?.type === "VIdentifier"
         ) {
-          attributeStack.pop()
+          attributeStack.pop();
         }
       },
       VElement: (node: AST.VElement) => {
-        elementStack.push(node.name)
+        elementStack.push(node.name);
       },
       "VElement:exit": () => {
-        elementStack.pop()
+        elementStack.pop();
       },
-    }
+    };
 
     const jsxVisitor = {
       JSXText: (node: JSXText) => handleNode(node, 0),
       JSXAttribute: (node: JSXAttribute) => {
         if (node.name.type === "JSXIdentifier") {
-          attributeStack.push(node.name.name)
+          attributeStack.push(node.name.name);
         } else {
           // JSXNamespacedName (e.g. xlink:href)
           attributeStack.push(
-            node.name.namespace.name + ":" + node.name.name.name
-          )
+            node.name.namespace.name + ":" + node.name.name.name,
+          );
         }
       },
       "JSXAttribute:exit": () => {
-        attributeStack.pop()
+        attributeStack.pop();
       },
       JSXOpeningElement: (node: JSXOpeningElement) => {
         if (!node.selfClosing) {
@@ -340,16 +332,16 @@ const rule: Rule.RuleModule = {
             node.name.type === "JSXIdentifier"
               ? node.name.name
               : node.name.type === "JSXMemberExpression"
-              ? node.name.property.name
-              : // JSXNamespacedName (e.g. xlink:href)
-                node.name.namespace.name + ":" + node.name.name.name
-          )
+                ? node.name.property.name
+                : // JSXNamespacedName (e.g. xlink:href)
+                  node.name.namespace.name + ":" + node.name.name.name,
+          );
         }
       },
       JSXClosingElement: () => {
-        elementStack.pop()
+        elementStack.pop();
       },
-    }
+    };
 
     const scriptVisitor = {
       Literal: (node: Literal) => {
@@ -357,73 +349,73 @@ const rule: Rule.RuleModule = {
           "regex" in node &&
           ignoreOptionIncludes(functionCallsToIgnore, "RegExp")
         ) {
-          return
+          return;
         }
-        return handleNode(node, 1)
+        return handleNode(node, 1);
       },
       TemplateLiteral: (node: TemplateLiteral) => {
-        const parent = (node as unknown as { parent: Node }).parent
+        const parent = (node as unknown as { parent: Node }).parent;
         const hasTag =
-          parent.type === "TaggedTemplateExpression" && node === parent.quasi
-        if (hasTag) return
-        return handleNode(node, 1)
+          parent.type === "TaggedTemplateExpression" && node === parent.quasi;
+        if (hasTag) return;
+        return handleNode(node, 1);
       },
       CallExpression: (node: CallExpression) => {
         if (node.callee.type === "Identifier") {
-          callStack.push(node.callee.name)
+          callStack.push(node.callee.name);
         } else if (node.callee.type === "MemberExpression") {
-          let propertyNames = []
-          let currentNode: AST.Node | BaseNode | Node = node.callee
+          let propertyNames = [];
+          let currentNode: AST.Node | Node = node.callee;
           while (
             currentNode.type === "MemberExpression" &&
             currentNode.property.type === "Identifier"
           ) {
-            propertyNames.push(currentNode.property.name)
-            currentNode = currentNode.object
+            propertyNames.push(currentNode.property.name);
+            currentNode = currentNode.object;
           }
           if (currentNode.type === "Identifier") {
-            propertyNames.push(currentNode.name)
+            propertyNames.push(currentNode.name);
           }
           if (propertyNames.length > 0) {
-            callStack.push(propertyNames.reverse().join("."))
+            callStack.push(propertyNames.reverse().join("."));
           }
         }
       },
       "CallExpression:exit": (node: CallExpression) => {
         if (node.callee.type === "Identifier") {
-          callStack.pop()
+          callStack.pop();
         } else if (
           node.callee.type === "MemberExpression" &&
           node.callee.property.type === "Identifier" // Check that the while loop above ran at least once.
         ) {
-          callStack.pop()
+          callStack.pop();
         }
       },
       NewExpression: (node: NewExpression) => {
         if (node.callee.type === "Identifier") {
-          callStack.push(node.callee.name)
+          callStack.push(node.callee.name);
         }
       },
       "NewExpression:exit": (node: NewExpression) => {
         if (node.callee.type === "Identifier") {
-          callStack.pop()
+          callStack.pop();
         }
       },
       Property: (node: Property) => {
         if ("name" in node.key && node.key.name) {
-          objectPropertyStack.push(node.key.name)
+          objectPropertyStack.push(node.key.name);
         } else if ("value" in node.key && node.key.value) {
-          objectPropertyStack.push(node.key.value.toString())
+          objectPropertyStack.push(node.key.value.toString());
         }
       },
       "Property:exit": (node: Property) => {
         if ("name" in node.key && node.key.name) {
-          objectPropertyStack.pop()
+          objectPropertyStack.pop();
         } else if ("value" in node.key && node.key.value) {
-          objectPropertyStack.pop()
+          objectPropertyStack.pop();
         }
       },
-    }
+    };
 
     //#endregion
 
@@ -439,15 +431,15 @@ const rule: Rule.RuleModule = {
         {
           ...scriptVisitor,
           ...jsxVisitor,
-        }
-      )
+        },
+      );
     }
 
     return {
       ...scriptVisitor,
       ...jsxVisitor,
-    }
+    };
   },
-}
+};
 
-export default rule
+export default rule;
