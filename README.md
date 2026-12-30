@@ -145,13 +145,17 @@ export default [
               cascades: false,
             },
           ],
-          "ignored-object-properties": [],
+          "ignored-object-properties": [], // Matches property names in object literals and assignments.
         },
       ],
     },
   },
 ]
 ```
+
+For assignments such as `obj.prop = value` and `a.b["prop"] = value`, `ignored-object-properties` matches the final property name (`prop`). The ignore applies only to the right-hand side. Quoted keys on the left are still checked. Dynamic keys such as `obj[key]` are skipped for matching.
+
+With `{ text: "prop", cascades: false }`, the rule checks `nested` in `obj.prop = { nested: "'" }` but still ignores the argument in `obj.prop = fn("'")`. By default, both values are ignored.
 
 ## Acknowledgements
 
