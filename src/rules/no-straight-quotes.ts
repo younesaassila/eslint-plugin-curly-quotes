@@ -9,6 +9,7 @@ import type {
   Node,
   Literal,
   TemplateLiteral,
+  AssignmentExpression,
   CallExpression,
   NewExpression,
   Property,
@@ -190,6 +191,19 @@ const rule: Rule.RuleModule = {
     let attributeStack: string[] = []
     let callStack: string[] = []
     let objectPropertyStack: string[] = []
+
+    function assignedPropertyName(left: Node) {
+      if (left.type !== "MemberExpression") return
+      const { computed, property } = left
+      if (!computed && property.type === "Identifier") return property.name
+      if (
+        computed &&
+        property.type === "Literal" &&
+        typeof property.value === "string"
+      ) {
+        return property.value
+      }
+    }
 
     function handleNode(
       node: AST.Node | BaseNode | Node,
@@ -407,6 +421,20 @@ const rule: Rule.RuleModule = {
       "NewExpression:exit": (node: NewExpression) => {
         if (node.callee.type === "Identifier") {
           callStack.pop()
+        }
+      },
+      // Enter the property after visiting the target so only the assigned value is ignored.
+      "AssignmentExpression[operator='='] > MemberExpression.left:exit": (
+        left: Node
+      ) => {
+        const name = assignedPropertyName(left)
+        if (name !== undefined) objectPropertyStack.push(name)
+      },
+      "AssignmentExpression[operator='=']:exit": (
+        node: AssignmentExpression
+      ) => {
+        if (assignedPropertyName(node.left) !== undefined) {
+          objectPropertyStack.pop()
         }
       },
       Property: (node: Property) => {

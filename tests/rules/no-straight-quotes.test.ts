@@ -46,7 +46,12 @@ const options: [RuleOptions] = [
         cascades: false,
       },
     ],
-    "ignored-object-properties": ["Content-Disposition"],
+    "ignored-object-properties": [
+      "Content-Disposition",
+      "prop",
+      "keep*",
+      { text: "raw*", caseInsensitive: true, cascades: false },
+    ],
   },
 ]
 
@@ -93,6 +98,18 @@ scriptRuleTester.run("curly-quotes", rule, {
     },
     {
       code: `var obj = { "Content-Disposition": { whatever: 'attachment; filename="hello.txt"' } }`,
+    },
+    {
+      code: `obj.prop = "'"; obj["prop"] = "'"; obj['prop'] = "'"`,
+    },
+    {
+      code: `a.b.prop = { nested: "'" }; a.b["prop"] = fn("'")`,
+    },
+    {
+      code: `obj.RAW = fn("'"); obj["rawText"] = "'"`,
+    },
+    {
+      code: `obj.prop = other.value = "'"`,
     },
     {
       code: `anything.testWildcard(" ' ")`,
@@ -205,6 +222,39 @@ scriptRuleTester.run("curly-quotes", rule, {
       errors: [{ messageId: "preferCurlyQuotes" }],
     },
     {
+      code: `obj.raw = { nested: "'" }; a.b["RAW"] = other.value = "'"`,
+      output: `obj.raw = { nested: "’" }; a.b["RAW"] = other.value = "’"`,
+      errors: [
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+      ],
+    },
+    {
+      code: `obj["raw's"] = "'"; obj["keep's"] = "'"; obj["don't"].prop = "'"`,
+      output: `obj["raw’s"] = "'"; obj["keep’s"] = "'"; obj["don’t"].prop = "'"`,
+      errors: [
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+      ],
+    },
+    {
+      code: `obj.prop = "'"; obj.prop.other = "'"; a.b["other"] = "'"`,
+      output: `obj.prop = "'"; obj.prop.other = "’"; a.b["other"] = "’"`,
+      errors: [
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+      ],
+    },
+    {
+      code: `obj[prop] = "'"; obj.prop += "'"`,
+      output: `obj[prop] = "’"; obj.prop += "’"`,
+      errors: [
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+      ],
+    },
+    {
       code: `testWildcard(" ' ")`,
       output: `testWildcard(" ‘ ")`,
       errors: [{ messageId: "preferCurlyQuotes" }],
@@ -224,6 +274,9 @@ scriptRuleTester.run("curly-quotes", rule, {
 
 jsxRuleTester.run("curly-quotes", rule, {
   valid: [
+    {
+      code: `<div>{obj.prop = "'"}</div>`,
+    },
     {
       code: "<style>{\".heading::after { content: ''; }\"}</style>",
     },
@@ -259,6 +312,9 @@ jsxRuleTester.run("curly-quotes", rule, {
 vueRuleTester.run("curly-quotes", rule, {
   // Note: `eslint-plugin-vue` doesn't support fixing style tags (https://github.com/vuejs/eslint-plugin-vue/issues/1997).
   valid: [
+    {
+      code: `<template><button @click="obj.prop = 'I\\'m'"/></template><script>obj["prop"] = "'"</script>`,
+    },
     {
       code: `<template>{{ 'No quotes' }}</template>`,
     },
