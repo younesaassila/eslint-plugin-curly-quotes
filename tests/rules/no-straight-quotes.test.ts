@@ -103,8 +103,84 @@ scriptRuleTester.run("curly-quotes", rule, {
     {
       code: `caseinsensitivenocascading(" ' ")`,
     },
+    {
+      code: `"Hello " + /* 'quoted' */ format("name") + "!"`,
+    },
+    {
+      code: "\"text\" + String.raw`'tagged'`",
+    },
+    {
+      code: `let obj = { "Content-Disposition": 'filename="' + name + '"' }`,
+    },
+    {
+      code: `"a" + (x === "b" ? "yes" : "no")`,
+    },
+    {
+      code: '"Hi " + `user ${get("name")}`',
+    },
   ].map(caseItem => ({ ...caseItem, options })),
   invalid: [
+    /**
+     * String concatenation
+     */
+    {
+      code: `"Hello '" + name + "'!"`,
+      output: `"Hello ‘" + name + "’!"`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `'Say "' + name + '"!'`,
+      output: `'Say “' + name + '”!'`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `"'" + (name + "'")`,
+      output: `"‘" + (name + "’")`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `"Hello " + "'friend'!"`,
+      output: `"Hello " + "‘friend’!"`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `name + "'s book"`,
+      output: `name + "’s book"`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `'He said "' + /* " */ format("Hello") + '".'`,
+      output: `'He said “' + /* " */ format("Hello") + '”.'`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: '"Hi \'" + `there ${get("name")}` + "\'!"',
+      output: '"Hi ‘" + `there ${get("name")}` + "’!"',
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: "'He\\'s \"' + name + '\"!'",
+      output: `'He’s “' + name + '”!'`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `'Say "' + name + '" and "' + title + '"!'`,
+      output: `'Say “' + name + '” and “' + title + '”!'`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `"a '" + name + "'!" === "b '" + other + "'!"`,
+      output: `"a ‘" + name + "’!" === "b ‘" + other + "’!"`,
+      errors: [
+        { messageId: "preferCurlyQuotes" },
+        { messageId: "preferCurlyQuotes" },
+      ],
+    },
+    {
+      code: `"👋 '" + getName("x") + "'!"`,
+      output: `"👋 ‘" + getName("x") + "’!"`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
     /**
      * Apostrophes
      */
@@ -225,6 +301,9 @@ scriptRuleTester.run("curly-quotes", rule, {
 jsxRuleTester.run("curly-quotes", rule, {
   valid: [
     {
+      code: `<span className={"Hi '" + name + "'!"} />`,
+    },
+    {
       code: "<style>{\".heading::after { content: ''; }\"}</style>",
     },
     {
@@ -238,6 +317,11 @@ jsxRuleTester.run("curly-quotes", rule, {
     },
   ].map(caseItem => ({ ...caseItem, options })),
   invalid: [
+    {
+      code: `<span>{"Hello '" + name + "'!"}</span>`,
+      output: `<span>{"Hello ‘" + name + "’!"}</span>`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
     {
       code: '<Component>I\'m a "web developer"</Component>',
       output: "<Component>I’m a “web developer”</Component>",
@@ -260,6 +344,9 @@ vueRuleTester.run("curly-quotes", rule, {
   // Note: `eslint-plugin-vue` doesn't support fixing style tags (https://github.com/vuejs/eslint-plugin-vue/issues/1997).
   valid: [
     {
+      code: "<template><div :id=\"`'` + name + `'`\" /></template>",
+    },
+    {
       code: `<template>{{ 'No quotes' }}</template>`,
     },
     {
@@ -276,6 +363,16 @@ vueRuleTester.run("curly-quotes", rule, {
     },
   ].map(caseItem => ({ ...caseItem, options, filename: "test.vue" })),
   invalid: [
+    {
+      code: "<template><div :title=\"`'` + name + `'`\" /></template>",
+      output: '<template><div :title="`‘` + name + `’`" /></template>',
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
+    {
+      code: `<template>{{ "Hello '" + name + "'!" }}</template>`,
+      output: `<template>{{ "Hello ‘" + name + "’!" }}</template>`,
+      errors: [{ messageId: "preferCurlyQuotes" }],
+    },
     {
       code: "<template>I don't know how to properly write ' quotes ' , sorry!</template>",
       output:

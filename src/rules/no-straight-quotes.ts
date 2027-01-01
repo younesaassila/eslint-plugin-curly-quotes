@@ -9,6 +9,7 @@ import type {
   Node,
   Literal,
   TemplateLiteral,
+  BinaryExpression,
   CallExpression,
   NewExpression,
   Property,
@@ -16,6 +17,7 @@ import type {
 import type { Rule } from "eslint"
 import type { RuleOptions } from "../types"
 import { ignoreOptionIncludes, parseIgnoreOption } from "../lib/ignoreOptions"
+import getConcatenationIndices from "../lib/getConcatenationIndices"
 import getIgnoredIndexRanges from "../lib/getIgnoredIndexRanges"
 import replaceQuotes from "../lib/replaceQuotes"
 
@@ -231,7 +233,16 @@ const rule: Rule.RuleModule = {
         return
       }
 
-      const text = context.sourceCode.getText(node as Node)
+      const source = context.sourceCode.getText(node as Node)
+      if (!/['"]/.test(source)) return
+      const indices =
+        node.type === "BinaryExpression"
+          ? getConcatenationIndices(node as BinaryExpression)
+          : undefined
+      if (indices === null) return
+      const text = indices
+        ? indices.map(i => (i === -1 ? "\uFFFC" : source[i])).join("")
+        : source
       const ignoredIndexRanges = getIgnoredIndexRanges(node as Node) // e.g. expressions in template literals (`${expression}`)
 
       // Check if text includes straight quotes.
@@ -265,23 +276,31 @@ const rule: Rule.RuleModule = {
         node: node as Node,
         messageId: "preferCurlyQuotes",
         fix(fixer) {
-          let fixedText = replaceQuotes(
+          // Both quote types use original offsets, even when a fix removes a
+          // backslash or inserts a multi-character quotation mark.
+          const fixedText = source.split("")
+          const replace = (index: number, value: string) => {
+            fixedText[indices ? indices[index] : index] = value
+          }
+          replaceQuotes(
             text,
             textTrimValue,
             "'",
             options["single-opening"],
             options["single-closing"],
-            ignoredIndexRanges
+            ignoredIndexRanges,
+            replace
           )
-          fixedText = replaceQuotes(
-            fixedText,
+          replaceQuotes(
+            text,
             textTrimValue,
             '"',
             options["double-opening"],
             options["double-closing"],
-            ignoredIndexRanges
+            ignoredIndexRanges,
+            replace
           )
-          return fixer.replaceText(node as Node, fixedText)
+          return fixer.replaceText(node as Node, fixedText.join(""))
         },
       })
     }
@@ -351,8 +370,21 @@ const rule: Rule.RuleModule = {
       },
     }
 
+    // Let the outermost + handle its operands, but still visit nested code
+    // such as a string argument to a function in the expression.
+    function inConcatenation(node: Node) {
+      const parent = (node as Node & { parent: Node }).parent
+      return parent.type === "BinaryExpression" && parent.operator === "+"
+    }
+
     const scriptVisitor = {
+      BinaryExpression: (node: BinaryExpression) => {
+        if (node.operator === "+" && !inConcatenation(node)) {
+          return handleNode(node, 1)
+        }
+      },
       Literal: (node: Literal) => {
+        if (typeof node.value === "string" && inConcatenation(node)) return
         if (
           "regex" in node &&
           ignoreOptionIncludes(functionCallsToIgnore, "RegExp")
@@ -365,7 +397,7 @@ const rule: Rule.RuleModule = {
         const parent = (node as unknown as { parent: Node }).parent
         const hasTag =
           parent.type === "TaggedTemplateExpression" && node === parent.quasi
-        if (hasTag) return
+        if (hasTag || inConcatenation(node)) return
         return handleNode(node, 1)
       },
       CallExpression: (node: CallExpression) => {
