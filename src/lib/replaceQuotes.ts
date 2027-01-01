@@ -8,7 +8,7 @@ import type { IgnoredIndexRange } from "../types"
  * @param openingCharacter The replacing opening quote character.
  * @param closingCharacter The replacing closing quote character.
  * @param ignoredIndexRanges The char index ranges to ignore.
- * @returns The text with straight quotes replaced by curly quotes and apostrophes.
+ * @param replace Apply a change at an offset in the original text.
  */
 export default function replaceQuotes(
   text: string,
@@ -16,8 +16,9 @@ export default function replaceQuotes(
   straightCharacter: "'" | '"',
   openingCharacter: string,
   closingCharacter: string,
-  ignoredIndexRanges: IgnoredIndexRange[] = []
-): string {
+  ignoredIndexRanges: IgnoredIndexRange[],
+  replace: (index: number, value: string) => void
+): void {
   const straightRegex = new RegExp(straightCharacter, "g")
   const straightMatches = [
     ...text
@@ -30,25 +31,23 @@ export default function replaceQuotes(
       ignoredIndexRanges.every(range => index < range[0] || range[1] <= index)
     )
 
-  let textChars = text.split("")
   let openedQuotes = 0
-  let escapedQuotesIndices: number[] = []
 
   const setOpeningCharacter = (index: number, updateOpenedQuotes = true) => {
-    textChars[index] = openingCharacter
+    replace(index, openingCharacter)
     if (updateOpenedQuotes) openedQuotes += 1
   }
   const setClosingCharacter = (index: number, updateOpenedQuotes = true) => {
-    textChars[index] = closingCharacter
+    replace(index, closingCharacter)
     if (updateOpenedQuotes) openedQuotes -= 1
   }
 
   // Adapted from https://stackoverflow.com/questions/509685/ideas-for-converting-straight-quotes-to-curly-quotes
   for (let i = 0; i < straightIndices.length; i++) {
     const straightIndex = straightIndices[i]
-    const previousChar = straightIndex > 0 ? textChars[straightIndex - 1] : ""
+    const previousChar = straightIndex > 0 ? text[straightIndex - 1] : ""
     const nextChar =
-      straightIndex < textChars.length - 1 ? textChars[straightIndex + 1] : ""
+      straightIndex < text.length - 1 ? text[straightIndex + 1] : ""
 
     const isOpeningCharacter =
       isWhitespaceOrEmpty(previousChar) && !isWhitespaceOrEmpty(nextChar)
@@ -72,18 +71,9 @@ export default function replaceQuotes(
     const segmentStart = i > 0 ? straightIndices[i - 1] : 0
     const segment = text.substring(segmentStart, straightIndex)
     if (isEscapedQuote(segment)) {
-      escapedQuotesIndices.push(straightIndex - 1)
+      replace(straightIndex - 1, "")
     }
   }
-
-  // Remove unnecessary backslashes before replaced quotes.
-  if (escapedQuotesIndices.length > 0) {
-    for (let i = escapedQuotesIndices.length - 1; i >= 0; i--) {
-      textChars.splice(escapedQuotesIndices[i], 1)
-    }
-  }
-
-  return textChars.join("")
 }
 
 function isWhitespaceOrEmpty(character: string): boolean {
